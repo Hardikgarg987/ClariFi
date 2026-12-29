@@ -1,22 +1,50 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ClariFi - Speech Enhancement</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" >
+    <title>ClariFi · Speech enhancement</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
 </head>
 <body>
-    <div class="container">
-        <h1>🎧 ClariFi</h1>
-        <p>Upload a noisy WAV file and get a cleaner version using our DNN-based enhancement model.</p>
-        <p>Mono or stereo WAV · 8–96 kHz · 0.1–15 seconds · request under 8 MiB</p>
-        <p>Temporary files are deleted after processing. Download your result before leaving.</p>
+<main>
+    <header><span class="mark" aria-hidden="true">▂▅█▃▆</span> ClariFi</header>
+    <h1>Hear the difference.</h1>
+    <p>Compare a noisy voice with the same clip processed by a speech enhancement model.</p>
+    <section aria-label="Sample comparison">
+        <div class="pair">
+        {% for name, title in [('input.wav', 'Original'), ('result.wav', 'Processed')] %}
+            <div><h2>{{ title }}</h2>
+            <audio controls preload="none" aria-label="{{ title }} sample" src="{{ url_for('example', name=name) }}"></audio></div>
+        {% endfor %}
+        </div>
+        <small>Synthetic speech with added noise. Both samples are matched for playback level.</small>
+    </section>
+    <section>
+        <h2>Try your own WAV</h2>
+        <p id="limits">Mono or stereo · 8–96 kHz · 0.1–15 seconds · request under 8 MiB</p>
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}
         <form action="/enhance" method="post" enctype="multipart/form-data">
-            <input type="file" name="audiofile" accept=".wav" required>
-            <button type="submit">✨ Enhance Audio</button>
+            <input aria-label="Choose a WAV file" aria-describedby="limits" type="file" name="audiofile" accept=".wav" required>
+            <button type="submit">Enhance audio</button>
         </form>
-    </div>
+        <small>Temporary files are deleted after processing. Download your result before leaving.</small>
+    </section>
+</main>
+<script>
+const clips = document.querySelectorAll('audio');
+clips.forEach(clip => clip.addEventListener('play', () => {
+    clips.forEach(other => { if (other !== clip) other.pause(); });
+}));
+const button = document.querySelector('button');
+document.querySelector('form').addEventListener('submit', () => {
+    button.disabled = true;
+    button.textContent = 'Processing…';
+});
+window.addEventListener('pageshow', () => {
+    button.disabled = false;
+    button.textContent = 'Enhance audio';
+});
+</script>
 </body>
 </html>

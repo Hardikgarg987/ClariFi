@@ -1,39 +1,18 @@
-/* static/css/index.css */
-
-body {
-    font-family: 'Poppins', sans-serif;
-    background: #fefefe;
-    padding: 2rem;
-    text-align: center;
-    color: #2d3748;
-}
-
-h1 {
-    margin-bottom: 2rem;
-    color: #4a90e2;
-}
-
-form {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-}
-
-input[type="file"] {
-    padding: 0.5rem;
-    font-size: 1rem;
-}
-
-button {
-    padding: 0.7rem 1.5rem;
-    background: #4a90e2;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #357ABD;
-}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f7f6; color: #163737; font: 17px/1.55 system-ui, sans-serif; }
+main { max-width: 860px; margin: auto; padding: clamp(18px,5vw,52px) 20px; }
+header { font-weight: 750; font-size: 20px; }
+.mark { color: #00856f; margin-right: 8px; }
+h1 { font-size: clamp(36px,6vw,62px); line-height: 1.07; letter-spacing: -.045em; margin: 40px 0 14px; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+p, small { color: #456363; }
+section { padding: clamp(16px,3vw,30px); margin: 22px 0; background: white; border: 1px solid #d7e4df; border-radius: 20px; }
+.pair, form { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.pair div, input { flex: 1 1 245px; min-width: 0; }
+audio { width: 100%; display: block; }
+small { display: block; margin-top: 16px; }
+button, input::file-selector-button { font: inherit; padding: 12px 17px; border: 0; border-radius: 10px; cursor: pointer; }
+button { background: #006654; color: white; font-weight: 650; }
+button:disabled { background: #486964; }
+input::file-selector-button { background: #def5ee; color: #005343; margin-right: 12px; }
+[role=alert] { color: #a33119; font-weight: 650; }

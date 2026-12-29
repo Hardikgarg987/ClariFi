@@ -47,6 +47,14 @@ class AudioTests(unittest.TestCase):
         self.assertNotEqual(*paths)
         self.assertEqual(self.client.get("/static/uploads/same.wav").status_code, 404)
 
+    def test_sample(self):
+        self.assertEqual(self.client.get("/").status_code, 200)
+        for name in ("input.wav", "result.wav"):
+            with self.client.get("/example/" + name) as response:
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data[:4], b"RIFF")
+        self.assertEqual(self.client.get("/example/unknown.wav").status_code, 404)
+
     def test_model(self):
         response = self.upload(sample(16000, 2))
         self.assertEqual(response.status_code, 200)
