@@ -20,6 +20,6 @@ jobs:
         run: |
           docker run -d --name demo --memory=512m -p 127.0.0.1:8000:8000 clarifi-check
           trap 'docker logs demo; docker rm -f demo' EXIT
-          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8000/health
-          curl --max-time 30 -fsS -F audiofile=@demo/input.wav http://127.0.0.1:8000/enhance -o /tmp/result.html
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 -fsS http://127.0.0.1:8000/health
+          curl -w "processing time %{time_total}s" --max-time 30 -fsS -F audiofile=@demo/input.wav http://127.0.0.1:8000/enhance -o /tmp/result.html
           grep -q 'download="enhanced.wav"' /tmp/result.html
