@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ClariFi - Speech Enhancement</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}" >
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}" >
 </head>
 <body>
     <div class="container">
         <h1>🎧 ClariFi</h1>
         <p>Upload a noisy WAV file and get a cleaner version using our DNN-based enhancement model.</p>
+        <p>Mono or stereo WAV · 8–96 kHz · 0.1–15 seconds · request under 8 MiB</p>
+        <p>Temporary files are deleted after processing. Download your result before leaving.</p>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
         <form action="/enhance" method="post" enctype="multipart/form-data">
             <input type="file" name="audiofile" accept=".wav" required>
             <button type="submit">✨ Enhance Audio</button>

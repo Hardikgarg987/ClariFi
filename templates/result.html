@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ClariFi - Results</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/result.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='result.css') }}">
 </head>
 <body>
     <h1>ClariFi - Enhancement Results</h1>
@@ -22,6 +23,7 @@
         </audio>
     </div>
 
+    <a download="enhanced.wav" href="{{ enhanced_file }}">Download enhanced WAV</a>
     <br><br>
     <a href="{{ url_for('index') }}">🔁 Enhance another audio</a>
 </body>
