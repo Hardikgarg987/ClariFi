@@ -5,10 +5,14 @@ from pathlib import Path
 from threading import Lock
 
 import soundfile as sf
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request, send_from_directory
 
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
-from enhance import enhance_audio
+def enhance_audio(source, destination):
+    # The sample and home page work before the model has been loaded.
+    from enhance import enhance_audio as run_model
+    run_model(source, destination)
+
 
 # Only CSS belongs on the public static route.
 app = Flask(__name__, static_folder="static/css", static_url_path="/static/css")
@@ -19,6 +23,13 @@ inference_lock = Lock()
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.get("/example/<name>")
+def example(name):
+    if name not in {"input.wav", "result.wav"}:
+        abort(404)
+    return send_from_directory("demo", name, mimetype="audio/wav")
 
 
 @app.route("/health")

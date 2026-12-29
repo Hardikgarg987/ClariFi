@@ -1,5 +1,10 @@
 # ClariFi
 
+### Try it before uploading
+
+Play the [noisy recording](demo/input.wav) and [model result](demo/result.wav) or open the home page for a side-by-side comparison. The example uses synthetic English speech and added white noise. The model output was level-matched to the input for playback. Results vary with the recording. The sample plays without running inference.
+
+
 Listen to a noisy speech recording alongside a neural network’s enhanced version, then download the result. The web app uses a frame-wise model and short-time Fourier transform features. Quality metrics are not displayed in this version.
 
 ## Run locally
