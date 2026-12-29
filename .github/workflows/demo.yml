@@ -1,0 +1,25 @@
+name: Speech demo checks
+on:
+  push:
+    branches: [main, phase-4/checks]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build -t clarifi-check .
+      - run: docker run --rm --memory=512m -v "$PWD/tests:/app/tests:ro" clarifi-check python -m unittest discover -s tests -v
+      - name: Exercise the production endpoint
+        run: |
+          docker run -d --name demo --memory=512m -p 127.0.0.1:8000:8000 clarifi-check
+          trap 'docker logs demo; docker rm -f demo' EXIT
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 -fsS http://127.0.0.1:8000/health
+          curl -w "processing time %{time_total}s" --max-time 30 -fsS -F audiofile=@demo/input.wav http://127.0.0.1:8000/enhance -o /tmp/result.html
+          grep -q 'download="enhanced.wav"' /tmp/result.html

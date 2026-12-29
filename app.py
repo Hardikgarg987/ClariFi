@@ -4,13 +4,15 @@ import tempfile
 from pathlib import Path
 from threading import Lock
 
+import numpy as np
 import soundfile as sf
 from flask import Flask, abort, render_template, request, send_from_directory
 
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
+
+
 def enhance_audio(source, destination):
     # The sample and home page work before the model has been loaded.
-    from enhance import enhance_audio as run_model
+    from web_model import enhance_audio as run_model
     run_model(source, destination)
 
 
@@ -68,7 +70,10 @@ def enhance():
                     return invalid("Use a sample rate between 8 and 96 kHz.")
                 if not wav.samplerate * 0.1 <= wav.frames <= 15 * wav.samplerate:
                     return invalid("Choose a recording between 0.1 and 15 seconds.")
-                if len(wav.read(dtype="float32")) != wav.frames:
+                samples = wav.read(dtype="float32")
+                if not np.isfinite(samples).all():
+                    return invalid("Choose a WAV with finite sample values.")
+                if len(samples) != wav.frames:
                     return invalid("The recording is incomplete.")
         except (RuntimeError, ValueError, OSError):
             return invalid("This file could not be decoded as a WAV.")
