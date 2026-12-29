@@ -1,0 +1,8 @@
+.git
+__pycache__
+static/uploads
+static/enhanced
+static/spectrograms
+*.env
+venv
+.venv

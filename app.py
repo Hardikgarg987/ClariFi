@@ -1,78 +1,77 @@
-from flask import Flask, render_template, request, url_for
-from werkzeug.utils import secure_filename
-from enhance import enhance_audio
+import base64
 import os
-import shutil
-import gc
-import traceback
+import tempfile
+from pathlib import Path
+from threading import Lock
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+import soundfile as sf
+from flask import Flask, render_template, request
 
-app = Flask(__name__)
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
+from enhance import enhance_audio
 
-# Configuration
-UPLOAD_FOLDER = 'static/uploads'
-ENHANCED_FOLDER = 'static/enhanced'
-ALLOWED_EXTENSIONS = {'wav'}
+# Only CSS belongs on the public static route.
+app = Flask(__name__, static_folder="static/css", static_url_path="/static/css")
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+inference_lock = Lock()
 
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['ENHANCED_FOLDER'] = ENHANCED_FOLDER
 
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(ENHANCED_FOLDER, exist_ok=True)
-
-# File validation
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-@app.route('/')
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/health')
+
+@app.route("/health")
 def health():
     return "OK", 200
 
-@app.route('/enhance', methods=['POST'])
+
+def invalid(message, status=400):
+    return render_template("index.html", error=message), status
+
+
+@app.errorhandler(413)
+def too_large(_error):
+    return invalid("The upload exceeds 8 MiB. Please choose a smaller WAV.", 413)
+
+
+def audio_uri(path):
+    return "data:audio/wav;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+@app.post("/enhance")
 def enhance():
-    try:
-        if 'audiofile' not in request.files:
-            return "❌ No file uploaded", 400
+    upload = request.files.get("audiofile")
+    if not upload or not upload.filename.lower().endswith(".wav"):
+        return invalid("Choose a WAV recording.")
 
-        file = request.files['audiofile']
+    with tempfile.TemporaryDirectory(prefix="clarifi-") as folder:
+        original = Path(folder) / "input.wav"
+        result = Path(folder) / "output.wav"
+        upload.save(original)
+        try:
+            with sf.SoundFile(original) as wav:
+                if wav.format not in {"WAV", "WAVEX"} or wav.channels not in (1, 2):
+                    return invalid("Choose a mono or stereo WAV.")
+                if not 8000 <= wav.samplerate <= 96000:
+                    return invalid("Use a sample rate between 8 and 96 kHz.")
+                if not wav.samplerate * 0.1 <= wav.frames <= 15 * wav.samplerate:
+                    return invalid("Choose a recording between 0.1 and 15 seconds.")
+                if len(wav.read(dtype="float32")) != wav.frames:
+                    return invalid("The recording is incomplete.")
+        except (RuntimeError, ValueError, OSError):
+            return invalid("This file could not be decoded as a WAV.")
 
-        if file and allowed_file(file.filename):
-            filename = secure_filename(file.filename)
+        try:
+            with inference_lock:
+                enhance_audio(str(original), str(result))
+            page = render_template("result.html", original_file=audio_uri(original),
+                                   enhanced_file=audio_uri(result))
+            return page, 200, {"Cache-Control": "private, no-store"}
+        except Exception:
+            app.logger.exception("Audio enhancement failed")
+            return invalid("Processing failed. Try another recording.", 500)
 
-            input_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-            output_path = os.path.join(app.config['ENHANCED_FOLDER'], f'enhanced_{filename}')
 
-            # Limit size: Reject files >15 sec (240k samples @ 16kHz)
-            file.seek(0, os.SEEK_END)
-            if file.tell() > 500000:  # ~500KB = ~15s mono
-                return "❌ File too large. Limit to 15 seconds.", 400
-            file.seek(0)
-
-            file.save(input_path)
-
-            # 🔁 Enhance the audio (Lite version)
-            enhance_audio(input_path, output_path)
-
-            # 🧹 Clean up memory
-            gc.collect()
-
-            return render_template('result.html',
-                original_file=url_for('static', filename=f'uploads/{filename}'),
-                enhanced_file=url_for('static', filename=f'enhanced/enhanced_{filename}')
-                # 🔕 No metrics or spectrogram in Lite version
-            )
-
-        return "❌ Invalid file type", 400
-
-    except Exception as e:
-        traceback.print_exc()
-        return f"⚠️ Enhancement failed: {str(e)}", 500
-
-if __name__ == '__main__':
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host='0.0.0.0', port=port)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
