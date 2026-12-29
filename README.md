@@ -1,5 +1,8 @@
 # ClariFi
 
+[Listen to the speech comparison](https://clarifi-doo2.onrender.com/) · Play the two examples without uploading a file. The service can take a moment to start after inactivity.
+
+
 ### Try it before uploading
 
 Play the [noisy recording](demo/input.wav) and [model result](demo/result.wav) or open the home page for a side-by-side comparison. The example uses synthetic English speech and added white noise. The model output was level-matched to the input for playback. Results vary with the recording. The sample plays without running inference.
@@ -15,6 +18,8 @@ Build the included Python 3.10 image and open http://localhost:8000.
 docker build -t clarifi .
 docker run --rm -p 127.0.0.1:8000:8000 clarifi
 ```
+
+For local inference install `requirements-web.txt`. The web app reads the two dense layers from the bundled HDF5 model and runs them with NumPy and SciPy. The original TensorFlow training and reference scripts use `requirements.txt`. When retraining, export matching mean and standard deviation values to `models/norm.json` and rerun the reference checks.
 
 With the runtime dependencies installed, run `python app.py` on port 10000 or `python -m unittest discover -s tests` for the regression tests.
 
